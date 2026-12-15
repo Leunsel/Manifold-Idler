@@ -220,7 +220,11 @@ namespace Idler::UI::Screen
 
             const int count = static_cast<int>(chart.Seconds.size());
             const double most = count > 0 ? *std::max_element(chart.Seconds.begin(), chart.Seconds.end()) : 0.0;
-            const double top = ChartTop(most);
+            const bool hasLine = chart.Line && static_cast<int>(chart.Line->size()) == count && count > 1;
+            // The line may reach past the bars (a rolling average includes days before the window), so scale to both.
+            const double lineMost = hasLine ? *std::max_element(chart.Line->begin(), chart.Line->end()) : 0.0;
+            const double peak = std::max(most, lineMost);
+            const double top = ChartTop(peak);
             for (const double part : { 0.0, 0.5, 1.0 })
             {
                 const float y = std::round(plotMax.y - plotHeight * static_cast<float>(part));
@@ -271,7 +275,7 @@ namespace Idler::UI::Screen
                 }
             }
 
-            if (chart.Line && static_cast<int>(chart.Line->size()) == count && count > 1 && most > 0.0)
+            if (hasLine && peak > 0.0)
             {
                 std::vector<ImVec2> points;
                 points.reserve(chart.Line->size());
